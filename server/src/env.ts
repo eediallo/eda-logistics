@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const envSchema = z
   .object({
-    SUPABASE_URL: z.string().url(),
+    SUPABASE_URL: z.url(),
     SUPABASE_ANON_KEY: z.string().min(1),
     SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
     GEMINI_API_KEY: z.string().min(1),
@@ -17,7 +17,7 @@ const envSchema = z
     KAFKA_USERNAME: z.string().optional(),
     KAFKA_PASSWORD: z.string().optional(),
     KAFKA_CA_CERT: z.string().optional(),
-    WEB_ORIGIN: z.string().url().default("http://localhost:5173"),
+    WEB_ORIGIN: z.url().default("http://localhost:5173"),
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   })
   .superRefine((value, context) => {

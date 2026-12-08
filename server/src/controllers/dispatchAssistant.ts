@@ -7,6 +7,7 @@ import {
 } from "../../../agent.js";
 import { authenticate, requireRole } from "../auth.js";
 import { assistantInput } from "../schemas/aiAssistant.js";
+import { z } from "zod";
 
 export const dispatchAssistant = async (
   request: FastifyRequest,
@@ -20,7 +21,8 @@ export const dispatchAssistant = async (
     return;
   const parsed = assistantInput.safeParse(request.body);
   if (!parsed.success)
-    return reply.code(400).send({ error: parsed.error.flatten() });
+    return reply.code(400).send({ error: z.treeifyError(parsed.error) });
+
   const agent =
     user.role === "driver"
       ? createDriverAgent(user.db, user.id)

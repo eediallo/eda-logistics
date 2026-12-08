@@ -11,7 +11,7 @@ export const updateUserRole = async (
   if (!user || !(await requireRole(user, ["admin"], reply))) return;
   const parsed = z.object({ role: appRoleInput }).safeParse(request.body);
   if (!parsed.success)
-    return reply.code(400).send({ error: parsed.error.flatten() });
+    return reply.code(400).send({ error: z.treeifyError(parsed.error) });
   const { error } = await user.db.rpc("assign_app_role", {
     p_user_id: request.params.id,
     p_role: parsed.data.role,

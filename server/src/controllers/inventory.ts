@@ -5,6 +5,7 @@ import {
   medicationUpdateInput,
   prescriptionMappingInput,
 } from "../schemas/medication.js";
+import { z } from "zod";
 
 export const getInventory = async (
   request: FastifyRequest,
@@ -33,7 +34,7 @@ export const createMedication = async (
   if (!user || !(await requireRole(user, ["pharmacy"], reply))) return;
   const parsed = medicationInput.safeParse(request.body);
   if (!parsed.success)
-    return reply.code(400).send({ error: parsed.error.flatten() });
+    return reply.code(400).send({ error: z.treeifyError(parsed.error) });
   const { data, error } = await user.db
     .from("medications")
     .insert({
@@ -59,7 +60,7 @@ export const updateMedication = async (
   if (!user || !(await requireRole(user, ["pharmacy"], reply))) return;
   const parsed = medicationUpdateInput.safeParse(request.body);
   if (!parsed.success)
-    return reply.code(400).send({ error: parsed.error.flatten() });
+    return reply.code(400).send({ error: z.treeifyError(parsed.error) });
   const updates = {
     ...(parsed.data.stockCount === undefined
       ? {}
@@ -136,7 +137,7 @@ export const createPrescription = async (
   if (!user || !(await requireRole(user, ["pharmacy"], reply))) return;
   const parsed = prescriptionMappingInput.safeParse(request.body);
   if (!parsed.success)
-    return reply.code(400).send({ error: parsed.error.flatten() });
+    return reply.code(400).send({ error: z.treeifyError(parsed.error) });
   const { data, error } = await user.db
     .from("prescription_mappings")
     .insert({

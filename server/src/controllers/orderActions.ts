@@ -2,6 +2,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import { authenticate, requireRole } from "../auth.js";
 import { orderInput } from "../schemas/order.js";
 import { locationInput } from "../schemas/location.js";
+import { z } from "zod";
 
 export const createOrder = async (
   request: FastifyRequest,
@@ -11,7 +12,7 @@ export const createOrder = async (
   if (!user || !(await requireRole(user, ["pharmacy"], reply))) return;
   const parsed = orderInput.safeParse(request.body);
   if (!parsed.success)
-    return reply.code(400).send({ error: parsed.error.flatten() });
+    return reply.code(400).send({ error: z.treeifyError(parsed.error) });
   const { data, error } = await user.db.rpc("create_delivery_order", {
     p_prescription_mapping_id: parsed.data.prescriptionMappingId,
     p_delivery_address: parsed.data.deliveryAddress,
@@ -125,7 +126,7 @@ export const recordOrderLocation = async (
   if (!user || !(await requireRole(user, ["driver"], reply))) return;
   const parsed = locationInput.safeParse(request.body);
   if (!parsed.success)
-    return reply.code(400).send({ error: parsed.error.flatten() });
+    return reply.code(400).send({ error: z.treeifyError(parsed.error) });
   const { data: order, error: orderError } = await user.db
     .from("delivery_orders")
     .select("id,status")
