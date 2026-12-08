@@ -45,11 +45,11 @@ To connect to an already-running or hosted Supabase project instead, use `./tool
 
 The local startup script creates sample inventory, prescription references, orders, and these accounts. All use password `DemoDelivery123!`.
 
-| Role | Email |
-| --- | --- |
+| Role     | Email                       |
+| -------- | --------------------------- |
 | Pharmacy | `demo.pharmacy@example.com` |
-| Driver | `demo.driver@example.com` |
-| Admin | `demo.admin@example.com` |
+| Driver   | `demo.driver@example.com`   |
+| Admin    | `demo.admin@example.com`    |
 
 These accounts are created only for a local Supabase URL. Never use them with a hosted or shared project. To erase local database data and reapply all migrations, run `./tools/start_local.sh --reset`; this also recreates the demo data.
 

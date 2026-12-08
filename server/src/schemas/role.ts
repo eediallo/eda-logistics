@@ -1,3 +1,3 @@
-import {z} from 'zod'
+import { z } from "zod";
 
-export const appRoleInput = z.enum(['pharmacy', 'driver', 'admin']);
+export const appRoleInput = z.enum(["pharmacy", "driver", "admin"]);

@@ -1,6 +1,6 @@
-import {createClient, type SupabaseClient} from '@supabase/supabase-js';
-import type { FastifyRequest} from 'fastify';
-import {env} from '../src/env.js';
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { FastifyRequest } from "fastify";
+import { env } from "../src/env.js";
 
 export function supabaseUser(req: FastifyRequest): SupabaseClient {
   const authHeader = req.headers.authorization ?? "";
@@ -20,5 +20,5 @@ export function supabaseUser(req: FastifyRequest): SupabaseClient {
       persistSession: false,
       detectSessionInUrl: false,
     },
-  })
+  });
 }

@@ -12,5 +12,11 @@
     "forceConsistentCasingInFileNames": true,
     "noEmitOnError": true
   },
-  "include": ["agent.ts", "server/src/**/*.ts", "web/src/**/*.ts", "web/src/**/*.tsx", "vite.config.ts"]
+  "include": [
+    "agent.ts",
+    "server/src/**/*.ts",
+    "web/src/**/*.ts",
+    "web/src/**/*.tsx",
+    "vite.config.ts"
+  ]
 }
