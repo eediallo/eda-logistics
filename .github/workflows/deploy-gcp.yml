@@ -39,14 +39,12 @@ jobs:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
-          KAFKA_BROKERS: ${{ vars.KAFKA_BROKERS }}
-          KAFKA_SASL_MECHANISM: ${{ vars.KAFKA_SASL_MECHANISM }}
         run: |
           missing=()
           for name in GCP_PROJECT_ID GCP_REGION GCP_ARTIFACT_REGISTRY_REPOSITORY \
             GCP_WORKLOAD_IDENTITY_PROVIDER GCP_DEPLOYER_SERVICE_ACCOUNT \
             GCP_RUNTIME_SERVICE_ACCOUNT SUPABASE_PROJECT_REF SUPABASE_URL \
-            SUPABASE_ANON_KEY GEMINI_MODEL KAFKA_BROKERS KAFKA_SASL_MECHANISM; do
+            SUPABASE_ANON_KEY GEMINI_MODEL; do
             if [[ -z "${!name}" ]]; then missing+=("$name"); fi
           done
           if ((${#missing[@]})); then
@@ -115,24 +113,3 @@ jobs:
             --max 10 \
             --set-env-vars="SUPABASE_URL=${SUPABASE_URL},SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY},GEMINI_MODEL=${GEMINI_MODEL}" \
             --set-secrets="SUPABASE_SERVICE_ROLE_KEY=supabase-service-role-key:latest,GEMINI_API_KEY=gemini-api-key:latest"
-
-      - name: Deploy Kafka worker pool
-        env:
-          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
-          KAFKA_BROKERS: ${{ vars.KAFKA_BROKERS }}
-          KAFKA_SASL_MECHANISM: ${{ vars.KAFKA_SASL_MECHANISM }}
-        run: |
-          gcloud run worker-pools deploy eda-logistics-worker \
-            --project "$PROJECT_ID" \
-            --region "$REGION" \
-            --image "$IMAGE" \
-            --service-account "$RUNTIME_SERVICE_ACCOUNT" \
-            --instances 1 \
-            --cpu 1 \
-            --memory 1Gi \
-            --command node \
-            --args build/server/src/worker.js \
-            --set-env-vars="SUPABASE_URL=${SUPABASE_URL},SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY},KAFKA_BROKERS=${KAFKA_BROKERS},KAFKA_SECURITY_PROTOCOL=sasl_ssl,KAFKA_SASL_MECHANISM=${KAFKA_SASL_MECHANISM},GEMINI_MODEL=${GEMINI_MODEL}" \
-            --set-secrets="SUPABASE_SERVICE_ROLE_KEY=supabase-service-role-key:latest,GEMINI_API_KEY=gemini-api-key:latest,KAFKA_USERNAME=kafka-username:latest,KAFKA_PASSWORD=kafka-password:latest,KAFKA_CA_CERT=kafka-ca-cert:latest"
