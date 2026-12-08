@@ -63,18 +63,11 @@ prompt SUPABASE_PROJECT_REF 'Hosted Supabase project ref'
 prompt SUPABASE_URL 'Hosted Supabase project URL'
 prompt SUPABASE_ANON_KEY 'Supabase anon/publishable key'
 prompt GEMINI_MODEL 'Gemini model' 'gemini-3.5-flash-lite'
-prompt KAFKA_BROKERS 'Aiven SASL broker host:port'
-prompt KAFKA_SASL_MECHANISM 'Aiven SCRAM mechanism (scram-sha-256 or scram-sha-512)' 'scram-sha-256'
 
 if [[ "$GITHUB_REPOSITORY" != */* ]]; then
   printf 'GitHub repository must be OWNER/NAME.\n' >&2
   exit 1
 fi
-if [[ "$KAFKA_SASL_MECHANISM" != 'scram-sha-256' && "$KAFKA_SASL_MECHANISM" != 'scram-sha-512' ]]; then
-  printf 'Kafka mechanism must be scram-sha-256 or scram-sha-512.\n' >&2
-  exit 1
-fi
-
 printf '\nEnter the runtime credentials. Values are hidden while typing.\n'
 read -r -p "Proceed to configure project '$PROJECT_ID' and GitHub repo '$GITHUB_REPOSITORY'? [y/N] " confirmation
 if [[ "$confirmation" != [yY] && "$confirmation" != [yY][eE][sS] ]]; then
@@ -186,34 +179,8 @@ ensure_secret() {
     --role='roles/secretmanager.secretAccessor' --condition=None >/dev/null
 }
 
-ensure_file_secret() {
-  local secret_name="$1" label="$2" cert_path versions
-  if ! gcloud secrets describe "$secret_name" --project "$PROJECT_ID" >/dev/null 2>&1; then
-    gcloud secrets create "$secret_name" --replication-policy=automatic --project "$PROJECT_ID"
-  fi
-  versions="$(gcloud secrets versions list "$secret_name" --project "$PROJECT_ID" --filter='state=ENABLED' --format='value(name)' 2>/dev/null || true)"
-  if [[ -z "$versions" ]]; then
-    prompt cert_path "$label (local PEM file path)"
-    if [[ ! -f "$cert_path" ]]; then
-      printf 'Certificate file not found: %s\n' "$cert_path" >&2
-      exit 1
-    fi
-    gcloud secrets versions add "$secret_name" --data-file="$cert_path" --project "$PROJECT_ID"
-    unset cert_path
-  else
-    printf 'Keeping existing Secret Manager value for %s.\n' "$secret_name"
-  fi
-  gcloud secrets add-iam-policy-binding "$secret_name" \
-    --project "$PROJECT_ID" \
-    --member="serviceAccount:${RUNTIME_SERVICE_ACCOUNT}" \
-    --role='roles/secretmanager.secretAccessor' --condition=None >/dev/null
-}
-
 ensure_secret 'supabase-service-role-key' 'Supabase server-side service_role/secret key'
 ensure_secret 'gemini-api-key' 'Gemini API key'
-ensure_secret 'kafka-username' 'Aiven Kafka service username'
-ensure_secret 'kafka-password' 'Aiven Kafka service password'
-ensure_file_secret 'kafka-ca-cert' 'Aiven Kafka CA certificate'
 
 WIF_PROVIDER="projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL_ID}/providers/${PROVIDER_ID}"
 set_variable() {
@@ -230,8 +197,6 @@ set_variable SUPABASE_PROJECT_REF "$SUPABASE_PROJECT_REF"
 set_variable SUPABASE_URL "$SUPABASE_URL"
 set_variable SUPABASE_ANON_KEY "$SUPABASE_ANON_KEY"
 set_variable GEMINI_MODEL "$GEMINI_MODEL"
-set_variable KAFKA_BROKERS "$KAFKA_BROKERS"
-set_variable KAFKA_SASL_MECHANISM "$KAFKA_SASL_MECHANISM"
 
 printf '\nSetup complete. Existing GitHub Supabase secrets were left unchanged.\n'
 printf 'The deploy workflow can now be run from GitHub Actions (or triggered by a push to main).\n'
