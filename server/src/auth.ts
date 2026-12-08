@@ -1,6 +1,7 @@
 import {createClient, type SupabaseClient} from '@supabase/supabase-js';
 import type {FastifyReply, FastifyRequest} from 'fastify';
 import {env} from './env.js';
+import {supabaseUser} from "../utils/supabaseUser.js"
 
 export type AppRole = 'pharmacy' | 'driver' | 'admin';
 
@@ -15,18 +16,10 @@ export async function authenticate(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<AuthenticatedUser | undefined> {
-  const authorization = request.headers.authorization;
-  const token = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
-  if (!token) {
-    await reply.code(401).send({error: 'A bearer access token is required.'});
-    return;
-  }
 
-  const db = createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, {
-    auth: {autoRefreshToken: false, persistSession: false},
-    global: {headers: {Authorization: `Bearer ${token}`}},
-  });
-  const {data: {user}, error: authError} = await db.auth.getUser(token);
+  const db = supabaseUser(request)
+
+  const {data: {user}, error: authError} = await db.auth.getUser();
   if (authError || !user) {
     await reply.code(401).send({error: 'The access token is invalid or expired.'});
     return;
